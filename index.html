@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REELFORGE v2 | Pro AI Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { background-color: #050505; color: #ffffff; font-family: 'IBM Plex Sans', sans-serif; }
+        .font-display { font-family: 'Unbounded', sans-serif; }
+        .grain::before {
+            content: ""; position: fixed; inset: 0; pointer-events: none;
+            background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+            opacity: 0.04; mix-blend-mode: overlay; z-index: 50;
+        }
+        .animate-slow-zoom { animation: slow-zoom 12s ease-in-out infinite alternate; }
+        @keyframes slow-zoom { 0% { transform: scale(1); } 100% { transform: scale(1.08); } }
+    </style>
+</head>
+<body class="grain min-h-screen">
+
+    <div class="max-w-[1400px] mx-auto px-5 sm:px-8 py-6 lg:py-10">
+        <header class="flex items-center justify-between mb-12">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-pink-500 flex items-center justify-center">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-black"></i>
+                </div>
+                <div>
+                    <p class="font-display text-base font-bold leading-none">REELFORGE <span class="text-cyan-400 text-[10px] ml-2">FLUX ENGINE</span></p>
+                    <p class="text-[10px] tracking-[0.25em] uppercase text-neutral-500 mt-1">Social Reel Studio</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
+            <!-- Input Area -->
+            <section class="lg:col-span-5 flex flex-col gap-7">
+                <div>
+                    <h1 class="font-display text-4xl lg:text-6xl font-black tracking-tighter">Forge the <span class="text-cyan-400">Perfect</span> Shot.</h1>
+                </div>
+
+                <textarea id="promptInput" placeholder="LeBron James golfing, perfect anatomy..."
+                    class="w-full min-h-[150px] bg-white/[0.02] border border-white/10 rounded-2xl p-5 text-base focus:ring-2 focus:ring-cyan-500/40 outline-none transition-all"></textarea>
+
+                <div class="flex gap-3">
+                    <button onclick="generate(true)" id="genBtn" class="flex-[2] h-14 rounded-2xl font-bold bg-cyan-400 text-black flex items-center justify-center gap-2 active:scale-95 transition-all">
+                        <i data-lucide="zap" class="w-5 h-5"></i> Generate
+                    </button>
+                    <button onclick="generate(false)" id="regenBtn" class="flex-1 h-14 rounded-2xl font-bold border border-white/20 bg-white/5 hover:bg-white/10 flex items-center justify-center gap-2 active:scale-95 transition-all hidden">
+                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div id="hashtagSection">
+                    <div id="hashtagContainer" class="flex flex-wrap gap-2"></div>
+                </div>
+            </section>
+
+            <!-- Preview Area -->
+            <section class="lg:col-span-7 flex flex-col items-center sticky top-10">
+                <div class="relative w-full max-w-[360px]">
+                    <div class="relative aspect-[9/16] rounded-[2.25rem] overflow-hidden border border-white/10 bg-[#0a0a0a] shadow-2xl">
+                        <img id="reelImage" src="" class="hidden absolute inset-0 w-full h-full object-cover animate-slow-zoom">
+                        
+                        <div id="loader" class="hidden absolute inset-0 bg-black/60 backdrop-blur-md flex flex-col items-center justify-center gap-4 z-20">
+                            <div class="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
+                            <p class="font-display text-xs">REFINING ANATOMY...</p>
+                        </div>
+
+                        <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black to-transparent flex gap-2 z-30">
+                            <button onclick="downloadImg()" class="flex-1 h-11 rounded-full bg-white text-black font-bold text-xs flex items-center justify-center gap-2">
+                                <i data-lucide="download" class="w-4 h-4"></i> SAVE
+                            </button>
+                            <button onclick="copyCaption()" class="flex-1 h-11 rounded-full bg-black/60 border border-white/20 text-white font-bold text-xs flex items-center justify-center gap-2">
+                                <i data-lucide="copy" class="w-4 h-4"></i> CAPTION
+                            </button>
+                        </div>
+                    </div>
+                    <div id="captionBox" class="hidden mt-4 p-4 rounded-xl border border-white/5 bg-white/[0.02] text-sm text-neutral-400"></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        let currentUrl = "";
+
+        async function generate(isNew) {
+            const prompt = document.getElementById('promptInput').value;
+            if (!prompt) return;
+
+            const img = document.getElementById('reelImage');
+            const loader = document.getElementById('loader');
+            const regenBtn = document.getElementById('regenBtn');
+            
+            loader.classList.remove('hidden');
+            
+            // FLUX Engine + High Detail Logic
+            const seed = Math.floor(Math.random() * 1000000);
+            // We add a "Negative Prompt" string to the URL to help the AI
+            const qualityBoost = "highly detailed, professional photography, perfect anatomy, 8k";
+            currentUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt + ", " + qualityBoost)}?width=1080&height=1920&nologo=true&seed=${seed}&model=flux`;
+
+            const testImg = new Image();
+            testImg.crossOrigin = "anonymous";
+            testImg.onload = () => {
+                img.src = currentUrl;
+                img.classList.remove('hidden');
+                loader.classList.add('hidden');
+                regenBtn.classList.remove('hidden');
+                updateHashtags(prompt);
+                updateCaption(prompt);
+            };
+            testImg.src = currentUrl;
+        }
+
+        function updateHashtags(p) {
+            const tags = p.split(' ').filter(w => w.length > 3).slice(0, 3);
+            const container = document.getElementById('hashtagContainer');
+            container.innerHTML = tags.map(t => `<span class="px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] font-bold">#${t.toUpperCase()}</span>`).join('');
+        }
+
+        function updateCaption(p) {
+            const box = document.getElementById('captionBox');
+            box.classList.remove('hidden');
+            box.innerText = `POV: ${p}\n\nRate this 1-10 in the comments! 👇`;
+        }
+
+        function copyCaption() {
+            navigator.clipboard.writeText(document.getElementById('captionBox').innerText);
+            alert("Caption Copied!");
+        }
+
+        function downloadImg() {
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            const dlImg = new Image();
+            dlImg.crossOrigin = "anonymous";
+            dlImg.src = currentUrl;
+            dlImg.onload = () => {
+                canvas.width = dlImg.width;
+                canvas.height = dlImg.height;
+                ctx.drawImage(dlImg, 0, 0);
+                canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `reelforge-${Date.now()}.jpg`;
+                    a.click();
+                });
+            };
+        }
+    </script>
+</body>
+</html>
